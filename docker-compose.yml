@@ -1,0 +1,53 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sukantin-app:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+      APP_URL: "${APP_URL:-http://localhost:5090}"
+      SESSION_SECRET: "${SESSION_SECRET:?Isi SESSION_SECRET di file .env}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@sukantin.local}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Isi ADMIN_PASSWORD di file .env}"
+      PAYMENT_SIMULATION: "${PAYMENT_SIMULATION:-true}"
+      TZ: "${TZ:-Asia/Jakarta}"
+    volumes:
+      - ./data:/data
+    ports:
+      - "5090:5090"
+    expose:
+      - "5090"
+    networks:
+      - web
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: ["proxy"]
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: "${DOMAIN:-localhost}"
+      TZ: "${TZ:-Asia/Jakarta}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - web
+
+networks:
+  web:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

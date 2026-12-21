@@ -1,0 +1,14 @@
+{$DOMAIN} {
+    encode zstd gzip
+
+    reverse_proxy app:5090
+
+    header {
+        -Server
+    }
+
+    log {
+        output stdout
+        format console
+    }
+}
